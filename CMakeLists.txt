@@ -22,10 +22,12 @@ target_link_libraries(a2_uboot PRIVATE tui)
 add_executable(a3_welt src/uebungen/a3_welt.c)
 target_link_libraries(a3_welt PRIVATE tui)
 
+add_executable(a4_level src/uebungen/a4_level.c)
+target_link_libraries(a4_level PRIVATE tui)
 
 
 
-foreach(ziel a1_hallo a2_uboot a3_welt)
+foreach(ziel a1_hallo a2_uboot a3_welt a4_level)
     target_compile_options(${ziel} PRIVATE -Wall -Wextra)
 endforeach()
 
