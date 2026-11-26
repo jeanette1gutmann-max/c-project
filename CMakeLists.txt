@@ -25,9 +25,13 @@ target_link_libraries(a3_welt PRIVATE tui)
 add_executable(a4_level src/uebungen/a4_level.c)
 target_link_libraries(a4_level PRIVATE tui)
 
+add_executable(a5a_fahrt src/uebungen/a5a_fahrt.c)
+target_link_libraries(a5a_fahrt PRIVATE tui m)    # m wegen floorf
 
+add_executable(a5b_spiel src/uebungen/a5b_spiel.c)
+target_link_libraries(a5b_spiel PRIVATE tui m)    # m wegen floorf
 
-foreach(ziel a1_hallo a2_uboot a3_welt a4_level)
+foreach(ziel a1_hallo a2_uboot a3_welt a4_level a5a_fahrt a5b_spiel)
     target_compile_options(${ziel} PRIVATE -Wall -Wextra)
 endforeach()
 
