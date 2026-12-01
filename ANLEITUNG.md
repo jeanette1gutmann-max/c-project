@@ -324,3 +324,145 @@ git push
 **Ideen zum Weitermachen** (stehen in der Vorlesung unter „Übungen zur Vertiefung"):
 eigenes Level in `levels/` bauen (jede Textdatei mit `~ # M * F` geht!), Sauerstoffanzeige,
 Bestenliste in einer Datei, Rumpf mit 3 Leben.
+
+---
+
+## 12. Docker Desktop – Einführung mit Übung
+
+### Wofür ist Docker?
+Das klassische Problem: „Bei mir läuft's, beim Professor nicht" – weil er einen anderen Compiler
+oder eine andere Version hat. **Docker** packt eine komplette kleine Linux-Umgebung mit allen
+Werkzeugen in eine Box, die auf jedem Rechner gleich läuft. Für uns heißt das: Der Linux-Compiler
+`gcc` läuft auf deinem Windows-Rechner, ohne dass du Linux installieren musst.
+
+### Die 3 wichtigsten Begriffe
+
+| Begriff | Vergleich | Was es ist |
+|---|---|---|
+| **Image** | Backrezept / Bauplan | Die Vorlage, die heruntergeladen wird. Sie ändert sich nicht. |
+| **Container** | Der fertige Kuchen | Eine laufende Kopie eines Images. Aus einem Image kann man beliebig viele Container machen. |
+| **Volume / Mount** | Ein Fenster nach draußen | Ein Ordner von deinem Windows-Rechner, der im Container sichtbar ist. |
+
+**Merksatz:** Alles, was du *im* Container änderst, ist weg, sobald du den Container löschst.
+Nur was in einem eingebundenen Ordner liegt, bleibt. Deshalb liegt dein Code im Ordner
+`c-project` auf Windows und wird in den Container nur *hineingereicht*.
+
+### Docker Desktop – das Programm mit Fenster
+Docker Desktop ist die Oberfläche; im Hintergrund läuft die eigentliche Docker-Maschine.
+**Docker Desktop muss gestartet sein**, sonst geht kein `docker`-Befehl (Wal-Symbol 🐳 unten rechts
+in der Taskleiste).
+
+Links im Fenster:
+- **Containers** – alle Container, laufende und gestoppte. Knöpfe ▶ Start, ■ Stop, 🗑 Löschen.
+- **Images** – alle heruntergeladenen Baupläne.
+- **Volumes** – gespeicherte Daten (brauchst du erstmal nicht).
+
+Klickst du auf einen Container: Reiter **Logs** (was das Programm ausgibt) und **Exec**
+(Befehle *im* Container tippen).
+
+### 🏋️ Übung: „Mein erster Container"
+Öffne **PowerShell** (Windows-Taste → „PowerShell" → Enter) und arbeite die Schritte nacheinander ab.
+
+**Schritt 1 – Läuft Docker?**
+```powershell
+docker version
+```
+✅ Zwei Blöcke **Client** und **Server** erscheinen.
+❌ Fehler beim Server → Docker Desktop starten und warten, bis der Wal ruhig ist.
+
+**Schritt 2 – Hallo Welt** (lädt ein winziges Test-Image, ca. 10 KB, offizielles Docker-Beispiel)
+```powershell
+docker run hello-world
+```
+✅ Du siehst `Hello from Docker!`.
+👉 In Docker Desktop: Unter **Images** gibt es jetzt `hello-world`, unter **Containers** einen
+gestoppten Container mit lustigem Zufallsnamen.
+
+*Frage:* Warum ist der Container sofort gestoppt?
+<details><summary>Lösung</summary>Ein Container läuft nur so lange wie sein Programm. Das Programm hat seinen Text ausgegeben und war fertig, also hat sich der Container beendet.</details>
+
+**Schritt 3 – In einen Container „hineinsteigen"** (das Image ist schon da, kein Download)
+```powershell
+docker run -it --name meinlinux mcr.microsoft.com/devcontainers/cpp:1-debian-12 bash
+```
+- `-it` → interaktiv, du kannst tippen
+- `--name meinlinux` → fester Name statt Zufallsname
+- `bash` → das Programm, das im Container läuft: eine Linux-Konsole
+
+Jetzt bist du in Linux! Probier:
+```bash
+whoami
+ls /
+gcc --version
+echo "Ich war hier" > /tmp/notiz.txt
+cat /tmp/notiz.txt
+```
+Ohne das Fenster zu schließen: In Docker Desktop hat `meinlinux` einen grünen Punkt (läuft).
+Mit `exit` verlässt du den Container.
+
+**Schritt 4 – Stoppen, starten, löschen**
+```powershell
+docker ps -a
+```
+`meinlinux` steht jetzt auf „Exited". Wieder starten und hinein:
+```powershell
+docker start -ai meinlinux
+```
+```bash
+cat /tmp/notiz.txt
+```
+✅ Die Notiz ist **noch da** – derselbe Container. Danach `exit`.
+
+Container löschen (oder in Docker Desktop mit 🗑):
+```powershell
+docker rm meinlinux
+```
+*Frage:* Wenn du Schritt 3 wiederholst, ist die Notiz dann noch da?
+<details><summary>Lösung</summary>Nein. Es ist ein brandneuer Container aus demselben Bauplan (Image). Die Notiz lag nur im alten Container und ist mit ihm gelöscht worden.</details>
+
+**Schritt 5 – Dein U-Boot-Spiel im Container (Hauptaufgabe)**
+```powershell
+cd C:\Users\Ralph\c-project
+```
+```powershell
+docker run -it --rm -v "${PWD}:/projekt" -w /projekt mcr.microsoft.com/devcontainers/cpp:1-debian-12 bash
+```
+- `-v "${PWD}:/projekt"` → dein aktueller Windows-Ordner ist im Container unter `/projekt` sichtbar
+- `-w /projekt` → dort startest du
+- `--rm` → Container wird beim Verlassen automatisch gelöscht
+
+Im Container:
+```bash
+ls
+cmake -S . -B build-docker
+cmake --build build-docker
+./build-docker/a5b_spiel
+```
+✅ Das Spiel läuft! **q** beendet es, dann `exit`.
+👉 Beweis, dass der Ordner geteilt ist: Im Windows-Explorer liegt in `C:\Users\Ralph\c-project`
+jetzt ein neuer Ordner `build-docker`. Den kannst du danach einfach löschen.
+
+**Bonus-Fragen**
+1. Was ist der Unterschied zwischen Image und Container?
+2. Warum ist dein Code nach `--rm` nicht weg?
+3. Was macht VS Code eigentlich bei „Reopen in Container"?
+
+<details><summary>Lösungen</summary>
+
+1. Das Image ist der Bauplan, der sich nicht ändert. Ein Container ist eine laufende Kopie davon.
+2. Dein Code liegt auf Windows. Der Container hat nur durch das „Fenster" (`-v`) darauf geschaut.
+3. Genau das, was du in Schritt 5 von Hand gemacht hast: Container starten und Projektordner einbinden. Zusätzlich verbindet es Editor und Terminal mit dem Container. Die Einstellungen stehen in `.devcontainer/devcontainer.json`.
+</details>
+
+### Docker-Spickzettel
+
+| Befehl | Was er tut |
+|---|---|
+| `docker ps` | laufende Container zeigen |
+| `docker ps -a` | alle Container, auch gestoppte |
+| `docker images` | heruntergeladene Images zeigen |
+| `docker run -it IMAGE bash` | neuen Container starten und hineingehen |
+| `docker start -ai NAME` | gestoppten Container wieder starten |
+| `docker stop NAME` | Container anhalten |
+| `docker rm NAME` | Container löschen |
+| `exit` | Container-Konsole verlassen |
